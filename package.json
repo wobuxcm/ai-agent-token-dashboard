@@ -1,0 +1,36 @@
+{
+  "name": "ai-agent-token-dashboard",
+  "version": "1.0.0",
+  "description": "Local-first, zero-dependency, 100% offline desktop dashboard for aggregating AI Agent token usage across WorkBuddy, Antigravity, OpenCode, Claude Code, and OpenAI Codex.",
+  "type": "module",
+  "license": "MIT",
+  "author": "wobuxcm",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wobuxcm/ai-agent-token-dashboard.git"
+  },
+  "homepage": "https://github.com/wobuxcm/ai-agent-token-dashboard#readme",
+  "keywords": [
+    "ai-agent",
+    "token-usage",
+    "dashboard",
+    "sqlite",
+    "offline",
+    "local-first",
+    "claude-code",
+    "opencode",
+    "codex",
+    "antigravity",
+    "workbuddy"
+  ],
+  "scripts": {
+    "start": "node src/server/http-server.mjs",
+    "launch": "node src/launcher.mjs",
+    "archive": "node src/cli/archive.mjs",
+    "verify": "node scripts/verify-data.mjs",
+    "icon": "node scripts/generate-icon.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

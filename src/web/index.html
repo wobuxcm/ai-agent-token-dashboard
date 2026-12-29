@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全机 AI Agent 用量看板</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png?v=2" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=2" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="tu-shell">
+    <!-- Top Header -->
+    <header class="tu-header">
+      <div class="tu-title-wrap">
+        <div class="tu-title-row">
+          <span class="tu-badge-dot" id="tu-brand-dot"></span>
+          <h1 class="tu-title">全机 AI Agent 用量看板</h1>
+          <span class="tu-offline-pill" title="100% 本地只读离线运行，不上传任何数据">纯本地离线</span>
+        </div>
+        <p class="tu-subtitle" id="tu-subtitle">正在读取本地防删账本与 Agent 日志...</p>
+      </div>
+
+      <div class="tu-controls">
+        <div class="tu-segmented" role="group" aria-label="时间范围">
+          <button class="tu-seg-btn is-active" type="button" data-range="all">全部</button>
+          <button class="tu-seg-btn" type="button" data-range="30d">30天</button>
+          <button class="tu-seg-btn" type="button" data-range="7d">7天</button>
+          <button class="tu-seg-btn" type="button" data-range="today">今日</button>
+        </div>
+
+        <div class="tu-segmented" role="group" aria-label="统计口径">
+          <button class="tu-seg-btn is-active" type="button" data-metric="all">含缓存总计</button>
+          <button class="tu-seg-btn" type="button" data-metric="uncached">剔除缓存净增</button>
+        </div>
+
+        <button class="tu-btn tu-btn-icon" id="tu-theme-btn" type="button" title="切换暗黑 / 极简白主题" aria-label="切换主题">
+          <svg id="tu-theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <div class="tu-export-group">
+          <button class="tu-btn" id="tu-export-csv-btn" type="button" title="导出当前视图会话明细为 CSV（Excel 友好）">CSV</button>
+          <button class="tu-btn" id="tu-export-json-btn" type="button" title="导出当前视图完整快照为 JSON 备份">JSON</button>
+        </div>
+
+        <button class="tu-btn" id="tu-share-btn" type="button" title="生成并导出高清分享卡片 PNG">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>分享卡</span>
+        </button>
+
+        <button class="tu-btn tu-btn-primary" id="tu-refresh-btn" type="button" title="重新扫描本地日志并同步至防删账本">
+          <svg id="tu-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span>刷新</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Agent Switcher Bar -->
+    <nav class="tu-agent-nav" id="tu-agent-nav" aria-label="Agent 视角切换"></nav>
+
+    <div class="tu-banner tu-banner-warn" id="tu-warnings" hidden></div>
+
+    <div class="tu-card" id="tu-loading">
+      <div class="tu-empty">正在扫描本地各 AI Agent 日志并汇总全机 Token 用量...</div>
+    </div>
+
+    <main id="tu-main" hidden class="tu-main">
+      <!-- Layer 1: Total KPI Row -->
+      <section class="tu-kpi-grid" aria-label="核心总指标">
+        <div class="tu-kpi-card">
+          <div class="tu-kpi-label">
+            <span id="tu-kpi-total-label">全机总消耗</span>
+            <span class="tu-credit-pill" id="tu-kpi-credit-pill" hidden></span>
+          </div>
+          <div class="tu-kpi-value" id="tu-kpi-total-val">0</div>
+          <div class="tu-kpi-sub" id="tu-kpi-total-sub">-</div>
+        </div>
+        <div class="tu-kpi-card">
+          <div class="tu-kpi-label"><span>今日消耗</span></div>
+          <div class="tu-kpi-value" id="tu-kpi-today-val">0</div>
+          <div class="tu-kpi-sub" id="tu-kpi-today-sub">-</div>
+        </div>
+        <div class="tu-kpi-card" id="tu-kpi-peak-card" title="点击下钻查看单日峰值明细">
+          <div class="tu-kpi-label"><span>单日峰值</span></div>
+          <div class="tu-kpi-value" id="tu-kpi-peak-val">0</div>
+          <div class="tu-kpi-sub" id="tu-kpi-peak-sub">-</div>
+        </div>
+        <div class="tu-kpi-card">
+          <div class="tu-kpi-label"><span>连续活跃</span></div>
+          <div class="tu-kpi-value" id="tu-kpi-streak-val">0 天</div>
+          <div class="tu-kpi-sub" id="tu-kpi-streak-sub">-</div>
+        </div>
+      </section>
+
+      <!-- Layer 2: Per-Agent Breakdown Matrix (visible in 'all' view) OR Active Agent Context Bar -->
+      <section id="tu-agent-breakdown-section">
+        <div class="tu-section-head">
+          <h2 class="tu-section-title">各 Agent 用量分解</h2>
+          <span class="tu-section-hint">点击任意 Agent 卡片可一键下钻查看该工具专属明细</span>
+        </div>
+        <div class="tu-agent-grid" id="tu-agent-grid"></div>
+      </section>
+
+      <section class="tu-scope-banner" id="tu-agent-scope-banner" hidden>
+        <div class="tu-scope-left">
+          <span class="tu-agent-dot" id="tu-scope-dot"></span>
+          <span id="tu-scope-text">当前视角</span>
+        </div>
+        <button class="tu-btn" id="tu-back-all-btn" type="button">返回全部汇总</button>
+      </section>
+
+      <!-- Layer 3a: 52-Week Contribution Heatmap -->
+      <section class="tu-card">
+        <div class="tu-card-head">
+          <h2 class="tu-card-title" id="tu-heatmap-title">每日活动热力图（52 周）</h2>
+          <div class="tu-card-meta">
+            <span id="tu-selected-date-slot"></span>
+          </div>
+        </div>
+        <div class="tu-heatmap-scroll" id="tu-heatmap-scroll"></div>
+        <div class="tu-heatmap-footer">
+          <span id="tu-heatmap-summary">-</span>
+          <div class="tu-legend" aria-label="热力图图例">
+            <span>少</span>
+            <span class="tu-legend-swatch" style="background:var(--tu-heat-0)"></span>
+            <span class="tu-legend-swatch" style="background:var(--tu-heat-1)"></span>
+            <span class="tu-legend-swatch" style="background:var(--tu-heat-2)"></span>
+            <span class="tu-legend-swatch" style="background:var(--tu-heat-3)"></span>
+            <span class="tu-legend-swatch" style="background:var(--tu-heat-4)"></span>
+            <span>多</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layer 3b: Daily Trend Bar Chart & Model Breakdown -->
+      <section class="tu-grid-2">
+        <div class="tu-card">
+          <div class="tu-card-head">
+            <div class="tu-head-left">
+              <h2 class="tu-card-title">每日消耗趋势</h2>
+              <div class="tu-segmented tu-seg-sm" id="tu-stack-mode-wrap" role="group" aria-label="柱状图堆叠维度">
+                <button class="tu-seg-btn is-active" type="button" data-stack="token">Token 构成</button>
+                <button class="tu-seg-btn" type="button" data-stack="agent">Agent 来源</button>
+              </div>
+            </div>
+            <div class="tu-bar-legend" id="tu-bar-legend"></div>
+          </div>
+          <div class="tu-chart-wrap" id="tu-bar-chart"></div>
+        </div>
+
+        <div class="tu-card">
+          <div class="tu-card-head">
+            <h2 class="tu-card-title">模型分布</h2>
+            <span class="tu-cache-pill" id="tu-cache-hit-pill">缓存命中 0%</span>
+          </div>
+          <div class="tu-model-list" id="tu-model-list"></div>
+        </div>
+      </section>
+
+      <!-- Layer 3b+: Full-Width Per-Model Consumption Table Panel -->
+      <section class="tu-card" id="tu-model-table-section" aria-label="各模型消耗明细">
+        <div class="tu-card-head">
+          <div>
+            <h2 class="tu-card-title">各模型消耗明细</h2>
+            <div class="tu-card-meta" id="tu-model-table-meta">共 0 个模型</div>
+          </div>
+          <div class="tu-session-controls">
+            <input class="tu-search tu-search-sm" id="tu-model-search" type="search" placeholder="筛选模型或 Agent..." />
+            <div class="tu-segmented tu-seg-sm" id="tu-model-group-wrap" role="group" aria-label="模型分组方式">
+              <button class="tu-seg-btn is-active" type="button" data-model-group="by-agent">按来源细分</button>
+              <button class="tu-seg-btn" type="button" data-model-group="merged">同名合并</button>
+            </div>
+            <button class="tu-btn" id="tu-export-models-csv-btn" type="button" title="导出当前模型消耗明细为 CSV">导出 CSV</button>
+          </div>
+        </div>
+        <div class="tu-table-wrap" id="tu-model-table-wrap"></div>
+      </section>
+
+      <!-- Layer 3c: Top Sessions -->
+      <section class="tu-card">
+        <div class="tu-card-head">
+          <div>
+            <h2 class="tu-card-title">Top 高耗会话排行</h2>
+            <div class="tu-card-meta" id="tu-session-count">共 0 个会话</div>
+          </div>
+          <div class="tu-session-controls">
+            <input class="tu-search" id="tu-session-search" type="search" placeholder="搜索会话标题、模型或 Agent..." />
+            <div class="tu-segmented" role="group" aria-label="会话类型筛选">
+              <button class="tu-seg-btn is-active" type="button" data-session-filter="all">全部</button>
+              <button class="tu-seg-btn" type="button" data-session-filter="main">仅主会话</button>
+              <button class="tu-seg-btn" type="button" data-session-filter="subagent">仅子Agent</button>
+            </div>
+          </div>
+        </div>
+        <div class="tu-session-list" id="tu-session-list"></div>
+        <div id="tu-session-more-wrap" class="tu-more-wrap"></div>
+      </section>
+
+      <!-- Footer: Ledger Health & Data Sources Status -->
+      <footer class="tu-card tu-status-card" aria-label="数据源与防删账本状态">
+        <div class="tu-status-head">
+          <div class="tu-status-title">数据源与防删账本状态</div>
+          <div class="tu-card-meta" id="tu-ledger-meta">-</div>
+        </div>
+        <div class="tu-source-pills" id="tu-source-pills"></div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="tu-tooltip" id="tu-tooltip" role="tooltip"></div>
+
+  <!-- Share Card Modal -->
+  <div class="tu-modal-backdrop" id="tu-share-modal" hidden>
+    <div class="tu-modal" role="dialog" aria-modal="true" aria-label="导出高清分享卡片">
+      <div class="tu-modal-head">
+        <h2 class="tu-card-title">导出高清分享卡片（2400×1360 Retina PNG）</h2>
+        <div class="tu-modal-head-right">
+          <div class="tu-segmented" role="group" aria-label="卡片主题">
+            <button class="tu-seg-btn is-active" type="button" data-card-theme="dark">暗黑版</button>
+            <button class="tu-seg-btn" type="button" data-card-theme="light">极简白</button>
+          </div>
+          <button class="tu-btn" id="tu-share-close-btn" type="button">关闭</button>
+        </div>
+      </div>
+
+      <div class="tu-modal-preview">
+        <img id="tu-share-img" alt="AI Agent Token Usage 分享卡片预览" />
+      </div>
+
+      <div class="tu-modal-actions">
+        <div class="tu-modal-status" id="tu-share-status"></div>
+        <div class="tu-modal-btns">
+          <button class="tu-btn" id="tu-share-dl-btn" type="button">下载 PNG</button>
+          <button class="tu-btn tu-btn-primary" id="tu-share-save-btn" type="button">保存到 Pictures 文件夹</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>
